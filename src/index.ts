@@ -6,16 +6,13 @@ import { serve } from '@hono/node-server';
 import { cors } from 'hono/cors';
 import Anthropic from '@anthropic-ai/sdk';
 import { createClient } from '@supabase/supabase-js';
-
-// MCPServerの型定義（MCPモードは将来の実装用）
-interface MCPTool {
-  description: string;
-  inputSchema: {
-    type: string;
-    properties: Record<string, unknown>;
-    required?: string[];
-  };
-}
+import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import {
+  ListToolsRequestSchema,
+  CallToolRequestSchema,
+  TextContent
+} from '@modelcontextprotocol/sdk/types.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 
 // ===== 環境変数の取得と検証 =====
 function validateEnvironment() {
@@ -204,9 +201,104 @@ async function calculateEfficiencyCore() {
   };
 }
 
-// ===== MCP Server (将来の実装) =====
-// MCPServerの実装は後日対応予定
-// const mcpServer = new MCPServer({...});
+// ===== MCP Server (標準仕様) =====
+
+const mcpServer = new Server({
+  name: 'health-calculator',
+  version: '1.0.0'
+});
+
+// ツール定義
+mcpServer.setRequestHandler(ListToolsRequestSchema, async () => {
+  return {
+    tools: [
+      {
+        name: 'log_activity',
+        description: '活動を記録する（例: "今日ジョギング30分やった"）',
+        inputSchema: {
+          type: 'object' as const,
+          properties: {
+            input: {
+              type: 'string',
+              description: '活動内容の自然言語入力'
+            }
+          },
+          required: ['input']
+        }
+      },
+      {
+        name: 'log_meal',
+        description: '食事を記録する',
+        inputSchema: {
+          type: 'object' as const,
+          properties: {
+            calories: {
+              type: 'number',
+              description: '摂取カロリー（kcal）'
+            }
+          },
+          required: ['calories']
+        }
+      },
+      {
+        name: 'get_efficiency',
+        description: '今日の燃費を計算する',
+        inputSchema: {
+          type: 'object' as const,
+          properties: {}
+        }
+      }
+    ]
+  };
+});
+
+// ツール実行
+mcpServer.setRequestHandler(CallToolRequestSchema, async (request) => {
+  const { name, arguments: args } = request.params;
+
+  try {
+    let result: unknown;
+
+    if (name === 'log_activity') {
+      const typedArgs = args as { input: string };
+      result = await logActivityCore(typedArgs.input);
+    } else if (name === 'log_meal') {
+      const typedArgs = args as { calories: number };
+      result = await logMealCore(typedArgs.calories);
+    } else if (name === 'get_efficiency') {
+      result = await calculateEfficiencyCore();
+    } else {
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Unknown tool: ${name}`
+          }
+        ]
+      };
+    }
+
+    return {
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify(result, null, 2)
+        }
+      ]
+    };
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    return {
+      content: [
+        {
+          type: 'text',
+          text: `Error: ${errorMessage}`
+        }
+      ],
+      isError: true
+    };
+  }
+});
 
 // ===== HTTP API (Raycast用) =====
 
@@ -302,16 +394,24 @@ app.get('/api/today', async (c) => {
 
 const mode = process.argv[2];
 
-if (mode === '--mcp') {
-  // MCP Serverモード (Claude Desktop用) - 将来の実装
-  console.log('🚀 MCP Server mode is not yet implemented');
-  process.exit(1);
-} else {
-  // HTTP Serverモード (デフォルト)
-  const port = parseInt(process.env.PORT || '3000', 10);
-  console.log(`🚀 Starting HTTP Server on http://localhost:${port}`);
-  serve({
-    fetch: app.fetch,
-    port
-  });
+async function main() {
+  if (mode === '--mcp') {
+    // MCP Serverモード (Claude Desktop用)
+    console.log('🚀 Starting MCP Server (stdio mode)');
+    const transport = new StdioServerTransport();
+    await mcpServer.connect(transport);
+  } else {
+    // HTTP Serverモード (デフォルト)
+    const port = parseInt(process.env.PORT || '3000', 10);
+    console.log(`🚀 Starting HTTP Server on http://localhost:${port}`);
+    serve({
+      fetch: app.fetch,
+      port
+    });
+  }
 }
+
+main().catch((error) => {
+  console.error('Fatal error:', error);
+  process.exit(1);
+});
