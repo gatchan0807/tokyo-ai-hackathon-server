@@ -1,16 +1,16 @@
 {
   "mcpServers": {
     "health-calculator": {
-      "command": "node",
+      "command": "npx",
       "args": [
-        "dist/index.js",
+        "tsx",
+        "/Users/yukikoga/src/github.com/gatchan0807/tokyo-ai-hackathon/server/src/index.ts",
         "--mcp"
       ],
-      "cwd": "/Users/yukikoga/src/github.com/gatchan0807/tokyo-ai-hackathon/server",
       "env": {
-        "SUPABASE_URL": "${SUPABASE_URL}",
-        "SUPABASE_ANON_KEY": "${SUPABASE_ANON_KEY}",
-        "ANTHROPIC_API_KEY": "${ANTHROPIC_API_KEY}"
+        "SUPABASE_URL": "your_supabase_url",
+        "SUPABASE_ANON_KEY": "your_anon_key",
+        "ANTHROPIC_API_KEY": "your_api_key"
       }
     }
   }

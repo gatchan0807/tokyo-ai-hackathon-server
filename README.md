@@ -99,22 +99,25 @@ npm run mcp
 {
   "mcpServers": {
     "health-calculator": {
-      "command": "node",
+      "command": "npx",
       "args": [
-        "/Users/yukikoga/src/github.com/gatchan0807/tokyo-ai-hackathon/server/dist/index.js",
+        "tsx",
+        "/Users/yukikoga/src/github.com/gatchan0807/tokyo-ai-hackathon/server/src/index.ts",
         "--mcp"
       ],
       "env": {
-        "SUPABASE_URL": "your_supabase_url_here",
-        "SUPABASE_ANON_KEY": "your_anon_key_here",
-        "ANTHROPIC_API_KEY": "your_api_key_here"
+        "SUPABASE_URL": "your_supabase_url",
+        "SUPABASE_ANON_KEY": "your_anon_key",
+        "ANTHROPIC_API_KEY": "your_api_key"
       }
     }
   }
 }
 ```
 
-⚠️ **注意**: 上記のパスと認証情報を実際の値に置き換えてください
+⚠️ **注意**:
+- `/Users/yukikoga/src/github.com/gatchan0807/tokyo-ai-hackathon/server` をあなたのプロジェクトの実際のパスに置き換えてください
+- `SUPABASE_URL`、`SUPABASE_ANON_KEY`、`ANTHROPIC_API_KEY`を実際の値に置き換えてください
 
 #### ステップ3: Claude Desktopの再起動
 
