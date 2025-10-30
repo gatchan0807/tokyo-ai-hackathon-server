@@ -205,10 +205,12 @@ async function calculateEfficiencyCore() {
 
 const mcpServer = new Server({
   name: 'health-calculator',
-  version: '1.0.0',
-  capabilities: {
-    tools: {}
-  }
+  version: '1.0.0'
+});
+
+// ツール機能を登録
+mcpServer.registerCapabilities({
+  tools: {}
 });
 
 // ツール定義
