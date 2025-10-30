@@ -16,15 +16,47 @@ interface MCPTool {
   };
 }
 
-// ===== 環境変数の取得 =====
-const SUPABASE_URL = process.env.SUPABASE_URL || '';
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
-const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY || '';
+// ===== 環境変数の取得と検証 =====
+function validateEnvironment() {
+  const SUPABASE_URL = process.env.SUPABASE_URL;
+  const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
+  const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
+
+  const errors: string[] = [];
+
+  if (!SUPABASE_URL) {
+    errors.push('SUPABASE_URL is not set');
+  }
+  if (!SUPABASE_ANON_KEY) {
+    errors.push('SUPABASE_ANON_KEY is not set');
+  }
+  if (!ANTHROPIC_API_KEY) {
+    errors.push('ANTHROPIC_API_KEY is not set');
+  }
+
+  if (errors.length > 0) {
+    console.error('❌ 環境変数エラー:');
+    errors.forEach(err => console.error(`  - ${err}`));
+    console.error('\n📝 .env ファイルを作成してください:');
+    console.error('  SUPABASE_URL=https://your-project.supabase.co');
+    console.error('  SUPABASE_ANON_KEY=your_anon_key');
+    console.error('  ANTHROPIC_API_KEY=your_api_key');
+    process.exit(1);
+  }
+
+  return {
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY,
+    ANTHROPIC_API_KEY
+  };
+}
+
+const env = validateEnvironment();
 
 // ===== クライアントの初期化 =====
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabase = createClient(env.SUPABASE_URL as string, env.SUPABASE_ANON_KEY as string);
 const anthropic = new Anthropic({
-  apiKey: ANTHROPIC_API_KEY
+  apiKey: env.ANTHROPIC_API_KEY
 });
 
 // ===== コアロジック (MCP & HTTP共通) =====
